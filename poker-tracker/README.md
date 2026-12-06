@@ -21,9 +21,19 @@ wants to do the money maths at midnight, and everyone wants to know who's actual
 ## Running it
 
 - v1 / v2: just open `index.html` in any browser (works offline). v2 saves in that browser and has a
-  Copy backup / Load backup box under *Players & settings*.
+  Copy backup / Load backup box under *Players*.
 - The hosted v2 artifact can save to a shared online database, so everyone with access sees the same standings.
 - v2 opens with sample data so you can see it working; hit **Clear it and start my league** to begin.
+
+## Install on iPhone (works like an app)
+
+v2 is an installable web app. Once GitHub Pages is on (Settings → Pages → deploy from this branch, root folder):
+
+1. On the iPhone, open **https://vinay99711.github.io/Education/poker-tracker/v2-season-tracker/** in **Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Open *Poker League* from the home screen: full screen, own icon, works offline.
+
+Data is stored on that phone (use Players → Copy backup to move it).
 
 ## Scaling later
 
