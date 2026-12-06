@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker Night League</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly league ledger — clear numbers, zero fuss on game night.
+   IDEA: the felt table and the scorekeeper's notebook beside it.
+   PICTURE: the season race — cumulative winnings per player — in the first screen.
+   COLOUR and TYPE: felt green field, white card, red for owed, gold accent; Archivo + Inter.
+   LAYOUT: felt band with headline + tabs, white working cards below, stacking under 600px. */
+:root{color-scheme:light dark;
+--felt:light-dark(#0e5a3a,#0a3a26);--felt2:light-dark(#0b4a30,#072a1c);
+--bg:light-dark(#eef3ef,#0c1410);--card:light-dark(#fff,#13201a);--ink:light-dark(#13201a,#e8f0eb);
+--mute:light-dark(#5b6b62,#93a69a);--line:light-dark(#dbe4de,#24362c);
+--win:light-dark(#0f7a47,#3fcf86);--loss:light-dark(#c62839,#ff6b7a);--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+.top{background:radial-gradient(120% 140% at 80% 0%,var(--felt),var(--felt2));color:#fff;padding:22px max(5vw,16px) 0}
+.top .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(28px,4.4vw,44px);font-weight:800}
+.top p{margin:6px 0 0;color:#cfe6d9;max-width:62ch}
+.sync{font-size:13px;color:#cfe6d9;white-space:nowrap}
+nav{display:flex;gap:4px;max-width:1240px;margin:18px auto 0;overflow-x:auto}
+nav a{flex:none;color:#e3f1e8;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:clamp(16px,2.4vw,26px);margin-bottom:18px}
+.card h2{font-size:22px;margin-bottom:4px}.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font:800 clamp(20px,2.6vw,28px) Archivo,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi span{color:var(--mute);font-size:13px}
+.fig{position:relative;min-height:clamp(300px,42vw,470px)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px}
+.legend button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 2px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend button[aria-pressed=false]{opacity:.35}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--win);font-weight:600}.neg{color:var(--loss);font-weight:600}
+.form{display:inline-flex;gap:3px}.form i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.form i.w{background:var(--win)}.form i.l{background:var(--loss)}
+.rank{font:800 15px Archivo;color:var(--mute);width:2em}
+tr.lead .rank{color:var(--gold)}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:4px}
+input,select{font:16px Inter,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{font:600 15px Inter,sans-serif;border:0;border-radius:10px;padding:11px 18px;min-height:44px;cursor:pointer;background:var(--felt);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--loss)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font:500 15px Inter}
+.chip[aria-pressed=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
+.step{display:inline-flex;align-items:center;gap:6px}
+.step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.step b{min-width:1.6em;text-align:center}
+td input{max-width:130px;text-align:right}
+.warn{background:light-dark(#fff4d6,#3a2f0f);border:1px solid #e9c46a;border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0}
+.ok{background:light-dark(#e3f5ea,#123323);border:1px solid var(--win);border-radius:10px;padding:10px 14px;font-size:14px;margin:12px 0}
+.pay{list-style:none;padding:0;margin:0}
+.pay li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.pay li b.amt{font:800 18px Archivo;color:var(--loss)}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+.banner{background:light-dark(#fff4d6,#3a2f0f);border-bottom:1px solid #e9c46a;padding:10px max(5vw,16px);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+.banner button{font:600 14px Inter;border:1px solid #c99a2e;background:transparent;color:inherit;border-radius:8px;padding:6px 12px;cursor:pointer}
+.hist summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hist summary::-webkit-details-marker{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--card);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.fields{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.hide-s{display:none}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}td input{max-width:none;text-align:left}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="banner" id="sampleBanner" hidden>Showing sample data so you can see how it works.<button id="startFresh">Clear it and start my league</button></div>
+<header class="top">
+  <div class="row">
+    <div><h1 id="headline">Poker Night League</h1><p id="subline">Weekly games, running totals and who-owes-who, worked out for you.</p></div>
+    <div class="sync" id="sync">Saved on this device</div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#board">Leaderboard</a><a href="#game">Game night</a><a href="#history">History</a><a href="#setup">Players &amp; settings</a>
+  </nav>
+</header>
+<main>
+<section id="v-board">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h2>Season race</h2><p class="sub">Running total of each player's winnings, game by game. Tap a name to hide or show it.</p>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Cumulative winnings per player"></svg></div>
+      <div class="legend" id="legend"></div></div>
+    <div class="card"><h2>Last game</h2><p class="sub" id="lastSub"></p><div id="lastGame"></div></div>
+  </div>
+  <div class="card"><h2>Standings</h2><p class="sub">All-time totals. Form shows the last five games played (green = up, red = down).</p>
+    <div class="scroll"><table class="stack" id="standings"></table></div></div>
+</section>
+
+<section id="v-game" hidden>
+  <div class="card">
+    <h2 id="gameTitle">New game</h2><p class="sub">Pick who played, set buy-ins (including rebuys) and type each final chip count. Results update as you type.</p>
+    <div class="fields">
+      <div><label for="gDate">Date</label><input type="date" id="gDate"></div>
+      <div><label for="gBuy">Buy-in ($)</label><input type="number" id="gBuy" min="1" step="1" inputmode="decimal"></div>
+      <div><label for="gChips">Chips per buy-in</label><input type="number" id="gChips" min="1" step="1" inputmode="numeric"></div>
+    </div>
+    <label>Who's playing?</label>
+    <div class="chips" id="gWho"></div>
+    <div class="scroll"><table class="stack" id="gTable"></table></div>
+    <div id="gCheck"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Who pays who</h2><p class="sub">Fewest possible payments to square up.</p><ul class="pay" id="gPay"></ul>
+      <div class="btns"><button class="btn ghost" id="gCopy">Copy for group chat</button></div></div>
+    <div class="card"><h2>Save</h2><p class="sub" id="gSaveSub">Adds this game to the season standings.</p>
+      <div class="btns"><button class="btn" id="gSave">Save game</button><button class="btn ghost" id="gReset">Clear form</button><button class="btn danger" id="gDelete" hidden>Delete game</button></div></div>
+  </div>
+</section>
+
+<section id="v-history" hidden>
+  <div class="card"><h2>All games</h2><p class="sub">Newest first. Open one to see the payouts, or edit it.</p><div id="hist" class="hist"></div></div>
+</section>
+
+<section id="v-setup" hidden>
+  <div class="grid2">
+    <div class="card"><h2>Players</h2><p class="sub">Your regulars. Renaming keeps their history.</p>
+      <div id="plist"></div>
+      <form id="addP" class="btns"><input id="newP" placeholder="Add a player" aria-label="New player name" style="flex:1"><button class="btn">Add</button></form></div>
+    <div class="card"><h2>Defaults</h2><p class="sub">Used for new games. Old games keep their own numbers.</p>
+      <div class="fields" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+        <div><label for="sBuy">Buy-in ($)</label><input type="number" id="sBuy" min="1"></div>
+        <div><label for="sChips">Chips per buy-in</label><input type="number" id="sChips" min="1"></div>
+      </div>
+      <h3 style="font-size:17px;margin-top:10px">Backup</h3>
+      <p class="sub">Copy this text somewhere safe, or paste a backup back in.</p>
+      <textarea id="backup" aria-label="Backup data"></textarea>
+      <div class="btns"><button class="btn ghost" id="bCopy">Copy backup</button><button class="btn ghost" id="bLoad">Load pasted backup</button></div></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const r2=n=>Math.round(n*100)/100;
+const fmt=(n,sign=true)=>{const a=Math.abs(n),s=a%1?a.toFixed(2):a.toFixed(0);return (n<0?'−':sign&&n>0?'+':'')+'$'+s};
+const cls=n=>n>0.004?'pos':n<-0.004?'neg':'';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dlabel=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const COLORS=['#2a6fdb','#e4572e','#17a398','#f2b632','#8e44ad','#d81e5b','#3d9970','#ff851b','#5d6d7e','#00a6d6','#b5651d','#7cb518'];
+const KEY='poker-league-v1';
+let S, db=null, ref=null, sample=false, hidden=new Set();
+
+/* ---------- sample league ---------- */
+function makeSample(){
+  const names=['Alex','Priya','Marcus','Jen','Dev','Sam','Luis','Tara','Omar'];
+  const players=names.map(n=>({id:uid(),name:n}));
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const games=[];const base=new Date();base.setDate(base.getDate()-((base.getDay()+2)%7)-7*7);
+  const skill=[1.3,1.6,0.9,1.1,0.7,1.0,1.2,0.8,1.0];
+  for(let w=0;w<8;w++){
+    const d=new Date(base);d.setDate(base.getDate()+w*7);
+    const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const who=players.filter((p,i)=>rnd()>0.15||i<4);
+    const entries=who.map(p=>({pid:p.id,buyIns:rnd()>0.78?2:1,chips:0}));
+    const total=entries.reduce((a,e)=>a+e.buyIns*300,0);
+    const wts=entries.map(e=>{const i=players.indexOf(players.find(p=>p.id===e.pid));return Math.pow(rnd(),1.4)*skill[i]*e.buyIns});
+    const wsum=wts.reduce((a,b)=>a+b,0);let left=total;
+    entries.forEach((e,i)=>{e.chips=i===entries.length-1?left:Math.round(wts[i]/wsum*total/5)*5;left-=e.chips});
+    games.push({id:uid(),date:ds,buyIn:30,chips:300,entries});
+  }
+  return {v:1,settings:{buyIn:30,chips:300},players,games,sample:true};
+}
+
+/* ---------- money maths ---------- */
+function calc(g){
+  const rows=g.entries.map(e=>({...e,buyIns:+e.buyIns||0,chips:+e.chips||0}));
+  const pot=rows.reduce((a,e)=>a+e.buyIns*g.buyIn,0);
+  const issued=rows.reduce((a,e)=>a+e.buyIns*g.chips,0);
+  const counted=rows.reduce((a,e)=>a+e.chips,0);
+  const value=counted>0?pot/counted:g.buyIn/g.chips;
+  rows.forEach(e=>{e.paid=e.buyIns*g.buyIn;e.cash=r2(e.chips*value);e.net=r2(e.cash-e.paid)});
+  const drift=r2(rows.reduce((a,e)=>a+e.net,0));
+  if(drift&&rows.length){const top=rows.reduce((a,b)=>b.net>a.net?b:a);top.net=r2(top.net-drift);top.cash=r2(top.cash-drift)}
+  return {rows,pot,issued,counted,diff:counted-issued,value,nominal:g.buyIn/g.chips};
+}
+function settle(rows){
+  const cr=[],db_=[];
+  rows.forEach(r=>{const c=Math.round(r.net*100);if(c>0)cr.push({pid:r.pid,c});else if(c<0)db_.push({pid:r.pid,c:-c})});
+  cr.sort((a,b)=>b.c-a.c);db_.sort((a,b)=>b.c-a.c);
+  const out=[];let i=0,j=0;
+  while(i<db_.length&&j<cr.length){const m=Math.min(db_[i].c,cr[j].c);out.push({from:db_[i].pid,to:cr[j].pid,amt:m/100});db_[i].c-=m;cr[j].c-=m;if(!db_[i].c)i++;if(!cr[j].c)j++}
+  return out;
+}
+const pname=id=>(S.players.find(p=>p.id===id)||{name:'(removed)'}).name;
+const sorted=()=>[...S.games].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+
+function stats(){
+  const st={};S.players.forEach(p=>st[p.id]={pid:p.id,net:0,games:0,wins:0,best:-Infinity,worst:Infinity,form:[],series:[]});
+  const games=sorted();
+  games.forEach(g=>{
+    const res=calc(g).rows;
+    Object.values(st).forEach(s=>{
+      const r=res.find(x=>x.pid===s.pid);
+      if(r){s.net=r2(s.net+r.net);s.games++;if(r.net>0)s.wins++;s.best=Math.max(s.best,r.net);s.worst=Math.min(s.worst,r.net);s.form.push(r.net)}
+      s.series.push(s.net);
+    });
+  });
+  return {list:Object.values(st).sort((a,b)=>b.net-a.net||b.games-a.games),games};
+}
+
+/* ---------- storage: shared db when published, this browser otherwise ---------- */
+function loadLocal(){try{const t=localStorage.getItem(KEY);if(t)return JSON.parse(t)}catch(e){}return null}
+function valid(x){return x&&Array.isArray(x.players)&&Array.isArray(x.games)&&x.settings}
+let writing=Promise.resolve();
+function save(msg){
+  S.sample=false;sample=false;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  if(ref){const body={json:JSON.stringify(S),at:Date.now()};writing=writing.then(()=>ref.set(body)).then(()=>setSync('Saved for everyone'),e=>{setSync(e&&e.code==='invalid_argument'?'View only — ask the owner for edit access':'Could not save to shared league');});}
+  render();if(msg)toast(msg);
+}
+const setSync=t=>$('sync').textContent=t;
+async function connect(){
+  if(!window.claude||!window.claude.use)return;
+  try{db=await window.claude.use('db')}catch(e){db=null}
+  if(!db)return;
+  ref=db.doc('league/main');setSync('Connecting to shared league…');
+  const timer=setTimeout(()=>setSync('Shared league not reachable yet — showing last copy'),10000);
+  ref.onSnapshot(snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(timer);
+    if(snap.exists){try{const x=JSON.parse(snap.data().json);if(valid(x)){S=x;sample=!!x.sample;try{localStorage.setItem(KEY,snap.data().json)}catch(e){}render()}}catch(e){}}
+    if(!snap.metadata.fromCache)setSync(snap.exists?'Shared league · live':'Shared league · no games saved yet');
+  },()=>{clearTimeout(timer);setSync('Shared league unavailable — saving on this device')});
+}
+
+/* ---------- views ---------- */
+const views=['board','game','history','setup'];
+function route(){
+  const h=(location.hash||'#board').slice(1),v=views.includes(h)?h:'board';
+  views.forEach(x=>$('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  if(v==='board')drawChart();
+}
+function render(){
+  $('sampleBanner').hidden=!S.sample;
+  renderBoard();renderGameForm();renderHistory();renderSetup();route();
+}
+
+function renderBoard(){
+  const {list,games}=stats();
+  const played=list.filter(s=>s.games);
+  const lead=played[0];
+  $('headline').textContent=lead&&lead.net>0?`${pname(lead.pid)} leads the league at ${fmt(lead.net)}`:'Poker Night League';
+  $('subline').textContent=games.length?`${games.length} game${games.length>1?'s':''} played · ${played.length} players · last game ${dlabel(games[games.length-1].date)}`:'No games yet — head to Game night after your first session.';
+  const pot=games.reduce((a,g)=>a+calc(g).pot,0);
+  const biggest=games.flatMap(g=>calc(g).rows.map(r=>({...r,date:g.date}))).sort((a,b)=>b.net-a.net)[0];
+  const hot=played.map(s=>({s,f:s.form.slice(-3).reduce((a,b)=>a+b,0)})).sort((a,b)=>b.f-a.f)[0];
+  const k=[
+    [lead?pname(lead.pid):'—','Season leader'+(lead?' · '+fmt(lead.net):'')],
+    [hot&&hot.f>0?pname(hot.s.pid):'—','Hot streak · last 3 games'+(hot&&hot.f>0?' '+fmt(hot.f):'')],
+    [biggest?fmt(biggest.net):'—','Biggest night'+(biggest?' · '+pname(biggest.pid)+', '+dlabel(biggest.date):'')],
+    ['$'+pot.toLocaleString(),'Total money played']];
+  $('kpis').innerHTML=k.map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('standings').innerHTML=`<thead><tr><th>#</th><th>Player</th><th class="num">Net</th><th class="num">Games</th><th class="num">Win %</th><th class="num">Avg / game</th><th class="num">Best</th><th class="num">Worst</th><th>Form</th></tr></thead><tbody>`+
+    (played.length?played.map((s,i)=>`<tr class="${i===0?'lead':''}"><td class="rank">${i+1}</td><td><b>${esc(pname(s.pid))}</b></td><td class="num ${cls(s.net)}">${fmt(s.net)}</td><td class="num">${s.games}</td><td class="num">${Math.round(s.wins/s.games*100)}%</td><td class="num ${cls(s.net/s.games)}">${fmt(r2(s.net/s.games))}</td><td class="num">${fmt(s.best)}</td><td class="num">${fmt(s.worst)}</td><td><span class="form">${s.form.slice(-5).map(n=>`<i class="${n>0?'w':n<0?'l':''}" title="${fmt(n)}"></i>`).join('')}</span></td></tr>`).join(''):`<tr><td colspan="9" class="empty">No games saved yet.</td></tr>`)+'</tbody>';
+  const g=games[games.length-1];
+  if(!g){$('lastSub').textContent='';$('lastGame').innerHTML='<p class="empty">Nothing yet.</p>';}
+  else{const c=calc(g);$('lastSub').textContent=dlabel(g.date)+' · $'+c.pot+' pot · '+c.rows.length+' players';
+    $('lastGame').innerHTML='<table><tbody>'+[...c.rows].sort((a,b)=>b.net-a.net).map(r=>`<tr><td>${esc(pname(r.pid))}</td><td class="num ${cls(r.net)}">${fmt(r.net)}</td></tr>`).join('')+'</tbody></table>'+
+    `<h3 style="font-size:16px;margin:16px 0 4px">Payments</h3><ul class="pay">${payList(settle(c.rows))}</ul>`;}
+  const colorOf=pid=>COLORS[S.players.findIndex(p=>p.id===pid)%COLORS.length];
+  $('legend').innerHTML=played.map(s=>`<button data-pid="${s.pid}" aria-pressed="${!hidden.has(s.pid)}"><i style="background:${colorOf(s.pid)}"></i>${esc(pname(s.pid))}</button>`).join('');
+}
+function payList(pays){return pays.length?pays.map(p=>`<li><span><b>${esc(pname(p.from))}</b> pays <b>${esc(pname(p.to))}</b></span><b class="amt">${fmt(p.amt,false)}</b></li>`).join(''):'<li class="empty">Everyone broke even.</li>'}
+
+function drawChart(){
+  const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const {list,games}=stats();const played=list.filter(x=>x.games&&!hidden.has(x.pid));
+  if(!games.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5">The race starts after your first saved game</text>`;return}
+  const small=W<520,L=small?44:56,R=small?12:70,T=14,B=30;
+  const all=played.flatMap(x=>x.series).concat(0);let lo=Math.min(...all),hi=Math.max(...all);if(lo===hi){lo-=10;hi+=10}
+  const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+  const n=games.length,x=i=>L+(n<2?(W-L-R)/2:i*(W-L-R)/(n-1)),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/4)));const st=[1,2,5,10].map(m=>m*step).find(v=>(hi-lo)/v<=6);
+  let g='';
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity="${v===0?.5:.12}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".65">${esc(fmt(v))}</text>`;
+  const every=Math.ceil(n/(small?4:8));
+  games.forEach((gm,i)=>{if(i%every===0||i===n-1)g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".65">${esc(dlabel(gm.date))}</text>`});
+  const colorOf=pid=>COLORS[S.players.findIndex(p=>p.id===pid)%COLORS.length];
+  const ends=[];
+  played.forEach(p=>{const c=colorOf(p.pid);
+    g+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${p.series.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+    g+=`<circle cx="${x(n-1)}" cy="${y(p.net)}" r="4" fill="${c}"/>`;ends.push({y:y(p.net),c,t:pname(p.pid)});});
+  if(!small){ends.sort((a,b)=>a.y-b.y);let last=-99;ends.forEach(e=>{const yy=Math.max(e.y,last+14);last=yy;g+=`<text x="${W-R+8}" y="${yy+4}" font-size="12" font-weight="600" fill="${e.c}">${esc(e.t.slice(0,9))}</text>`})}
+  s.innerHTML=g;s.style.color='var(--ink)';
+}
+const chartRO=new ResizeObserver(drawChart);chartRO.observe($('fig'));
+$('legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.pid;hidden.has(id)?hidden.delete(id):hidden.add(id);b.setAttribute('aria-pressed',!hidden.has(id));drawChart()});
+
+/* ---------- game night form ---------- */
+let F=null;
+function blankForm(){return {id:null,date:today(),buyIn:S.settings.buyIn,chips:S.settings.chips,entries:S.players.map(p=>({pid:p.id,buyIns:1,chips:''}))}}
+function renderGameForm(){
+  if(!F)F=blankForm();
+  S.players.forEach(p=>{if(!F.entries.some(e=>e.pid===p.id)&&!F.id)F.entries.push({pid:p.id,buyIns:1,chips:''})});
+  $('gameTitle').textContent=F.id?'Editing game · '+dlabel(F.date):'New game';
+  $('gDate').value=F.date;$('gBuy').value=F.buyIn;$('gChips').value=F.chips;
+  const inGame=new Set(F.entries.filter(e=>e.on!==false).map(e=>e.pid));
+  $('gWho').innerHTML=S.players.map(p=>`<button class="chip" data-pid="${p.id}" aria-pressed="${inGame.has(p.id)}">${esc(p.name)}</button>`).join('')||'<span class="sub">Add players under Players &amp; settings.</span>';
+  const on=F.entries.filter(e=>e.on!==false&&S.players.some(p=>p.id===e.pid));
+  $('gTable').innerHTML=`<thead><tr><th>Player</th><th>Buy-ins</th><th class="num">Paid in</th><th class="num">Final chips</th><th class="num">Result</th></tr></thead><tbody>`+
+    on.map(e=>`<tr data-pid="${e.pid}"><td><b>${esc(pname(e.pid))}</b></td><td><span class="step"><button data-d="-1" aria-label="One fewer buy-in">−</button><b>${e.buyIns}</b><button data-d="1" aria-label="Add a rebuy">+</button></span></td><td class="num" data-k="paid"></td><td class="num"><input type="number" min="0" inputmode="numeric" value="${esc(e.chips)}" aria-label="Final chips for ${esc(pname(e.pid))}" placeholder="0"></td><td class="num" data-k="net"></td></tr>`).join('')+'</tbody>';
+  updateResults();
+}
+function formGame(){return {date:F.date,buyIn:+F.buyIn||30,chips:+F.chips||1,entries:F.entries.filter(e=>e.on!==false&&S.players.some(p=>p.id===e.pid)).map(e=>({pid:e.pid,buyIns:e.buyIns,chips:+e.chips||0}))}}
+function updateResults(){
+  const g=formGame(),c=calc(g);
+  c.rows.forEach(r=>{const tr=$('gTable').querySelector(`tr[data-pid="${r.pid}"]`);if(!tr)return;
+    tr.querySelector('[data-k=paid]').textContent='$'+r.paid;const n=tr.querySelector('[data-k=net]');n.textContent=fmt(r.net);n.className='num '+cls(r.net)});
+  const entered=F.entries.some(e=>e.on!==false&&e.chips!=='');
+  let msg='';
+  if(!c.rows.length)msg='<div class="warn">Pick at least two players.</div>';
+  else if(!entered)msg=`<div class="ok">Pot is <b>$${c.pot}</b> = <b>${c.issued.toLocaleString()}</b> chips at ${fmt(c.nominal,false)} each. Enter final chip counts when the game ends.</div>`;
+  else if(c.diff)msg=`<div class="warn">Chip count is <b>${Math.abs(c.diff).toLocaleString()} ${c.diff>0?'over':'under'}</b> (counted ${c.counted.toLocaleString()}, should be ${c.issued.toLocaleString()}). Recount if you can — otherwise the pot is shared out in proportion, at ${fmt(c.value,false).replace(/(\.\d\d)\d*/,'$1')} per chip, so the money still balances.</div>`;
+  else msg=`<div class="ok">Chips balance: ${c.counted.toLocaleString()} counted, $${c.pot} pot. Ready to save.</div>`;
+  $('gCheck').innerHTML=msg;
+  $('gPay').innerHTML=entered?payList(settle(c.rows)):'<li class="empty">Payments appear once chip counts are in.</li>';
+  $('gDelete').hidden=!F.id;$('gSave').textContent=F.id?'Save changes':'Save game';
+}
+$('gWho').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;let en=F.entries.find(x=>x.pid===b.dataset.pid);if(!en){en={pid:b.dataset.pid,buyIns:1,chips:''};F.entries.push(en)}en.on=en.on===false;renderGameForm()});
+$('gTable').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const en=F.entries.find(x=>x.pid===b.closest('tr').dataset.pid);en.buyIns=Math.max(1,en.buyIns+ +b.dataset.d);b.parentNode.querySelector('b').textContent=en.buyIns;updateResults()});
+$('gTable').addEventListener('input',e=>{if(e.target.tagName!=='INPUT')return;const en=F.entries.find(x=>x.pid===e.target.closest('tr').dataset.pid);en.chips=e.target.value;updateResults()});
+$('gDate').addEventListener('input',e=>F.date=e.target.value||today());
+$('gBuy').addEventListener('input',e=>{F.buyIn=e.target.value;updateResults()});
+$('gChips').addEventListener('input',e=>{F.chips=e.target.value;updateResults()});
+$('gReset').onclick=()=>{F=blankForm();renderGameForm()};
+$('gSave').onclick=()=>{
+  const g=formGame();
+  if(g.entries.length<2)return toast('Pick at least two players');
+  if(!g.entries.some(e=>e.chips>0))return toast('Enter the final chip counts first');
+  if(S.sample){S.games=[];S.sample=false}
+  if(F.id){const i=S.games.findIndex(x=>x.id===F.id);S.games[i]={...g,id:F.id}}else S.games.push({...g,id:uid()});
+  F=null;save('Game saved');location.hash='#board';
+};
+let delArm=0;
+$('gDelete').onclick=()=>{if(Date.now()-delArm>3000){delArm=Date.now();$('gDelete').textContent='Tap again to delete';return}
+  S.games=S.games.filter(x=>x.id!==F.id);F=null;$('gDelete').textContent='Delete game';save('Game deleted');location.hash='#history'};
+$('gCopy').onclick=()=>{const g=formGame(),c=calc(g);const lines=[`Poker ${dlabel(g.date)} — $${c.pot} pot`,...[...c.rows].sort((a,b)=>b.net-a.net).map(r=>`${pname(r.pid)}: ${fmt(r.net)}`),'','Payments:',...settle(c.rows).map(p=>`${pname(p.from)} → ${pname(p.to)}: ${fmt(p.amt,false)}`)];copy(lines.join('\n'))};
+
+/* ---------- history ---------- */
+function renderHistory(){
+  const gs=sorted().reverse();
+  $('hist').innerHTML=gs.length?gs.map(g=>{const c=calc(g),top=[...c.rows].sort((a,b)=>b.net-a.net)[0];
+    return `<details><summary><span><b>${esc(dlabel(g.date))}</b> · ${c.rows.length} players · $${c.pot} pot</span><span>Top: ${esc(pname(top.pid))} <span class="pos">${fmt(top.net)}</span></span></summary>
+    <table><tbody>${[...c.rows].sort((a,b)=>b.net-a.net).map(r=>`<tr><td>${esc(pname(r.pid))}</td><td class="num hide-s">${r.buyIns} buy-in${r.buyIns>1?'s':''}</td><td class="num hide-s">${r.chips.toLocaleString()} chips</td><td class="num ${cls(r.net)}">${fmt(r.net)}</td></tr>`).join('')}</tbody></table>
+    <ul class="pay">${payList(settle(c.rows))}</ul><div class="btns"><button class="btn ghost" data-edit="${g.id}">Edit this game</button></div></details>`}).join(''):'<p class="empty">No games yet.</p>';
+}
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const g=S.games.find(x=>x.id===b.dataset.edit);
+  F={id:g.id,date:g.date,buyIn:g.buyIn,chips:g.chips,entries:[...g.entries.map(x=>({...x})),...S.players.filter(p=>!g.entries.some(x=>x.pid===p.id)).map(p=>({pid:p.id,buyIns:1,chips:'',on:false}))]};
+  renderGameForm();location.hash='#game'});
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  const used=new Set(S.games.flatMap(g=>g.entries.map(e=>e.pid)));
+  $('plist').innerHTML=S.players.map(p=>`<div class="btns" style="margin-top:8px" data-pid="${p.id}"><input value="${esc(p.name)}" aria-label="Player name" style="flex:1">${used.has(p.id)?'':'<button class="btn ghost" data-rm>Remove</button>'}</div>`).join('');
+  $('sBuy').value=S.settings.buyIn;$('sChips').value=S.settings.chips;
+  $('backup').value=JSON.stringify(S);
+}
+$('plist').addEventListener('change',e=>{const row=e.target.closest('[data-pid]');const p=S.players.find(x=>x.id===row.dataset.pid);const v=e.target.value.trim();if(v){p.name=v;save('Renamed')}});
+$('plist').addEventListener('click',e=>{if(!e.target.matches('[data-rm]'))return;const id=e.target.closest('[data-pid]').dataset.pid;S.players=S.players.filter(p=>p.id!==id);F=null;save('Player removed')});
+$('addP').addEventListener('submit',e=>{e.preventDefault();const v=$('newP').value.trim();if(!v)return;const p={id:uid(),name:v};S.players.push(p);if(F&&!F.id)F.entries.push({pid:p.id,buyIns:1,chips:''});$('newP').value='';save(v+' added')});
+$('sBuy').addEventListener('change',e=>{S.settings.buyIn=Math.max(1,+e.target.value||30);F=null;save('Default buy-in updated')});
+$('sChips').addEventListener('change',e=>{S.settings.chips=Math.max(1,+e.target.value||1);F=null;save('Chips per buy-in updated')});
+$('bCopy').onclick=()=>copy($('backup').value);
+$('bLoad').onclick=()=>{try{const x=JSON.parse($('backup').value);if(!valid(x))throw 0;S=x;F=null;save('Backup loaded')}catch(e){toast('That text is not a valid backup')}};
+$('startFresh').onclick=()=>{S={v:1,settings:{buyIn:30,chips:300},players:[],games:[]};F=null;save('Fresh league — add your players');location.hash='#setup'};
+
+function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>{toast('Copy blocked — select the text and copy it')})}
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
+
+window.addEventListener('hashchange',route);
+S=loadLocal();if(!valid(S))S=makeSample();
+render();connect();
+}
+</script>
+</body>
+</html>

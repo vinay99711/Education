@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poker Quick Settle</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: end-of-night calculator — fast, one hand on the phone.
+   IDEA: the cash-out slip the host writes on.
+   PICTURE: the payments list, large, right under the chip counts.
+   COLOUR and TYPE: felt green header, white slip, red for amounts owed; Archivo + Inter.
+   LAYOUT: one calm column, max 640px. */
+:root{color-scheme:light dark;--felt:light-dark(#0e5a3a,#0a3a26);--bg:light-dark(#eef3ef,#0c1410);--card:light-dark(#fff,#13201a);--ink:light-dark(#13201a,#e8f0eb);--mute:light-dark(#5b6b62,#93a69a);--line:light-dark(#dbe4de,#24362c);--win:light-dark(#0f7a47,#3fcf86);--loss:light-dark(#c62839,#ff6b7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+header{background:var(--felt);color:#fff;padding:22px 16px}
+header div,main{max-width:640px;margin:auto}
+h1,h2{font-family:Archivo,sans-serif;margin:0;line-height:1.1}h1{font-size:32px}h2{font-size:20px;margin-bottom:10px}
+header p{margin:6px 0 0;color:#cfe6d9}
+main{padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px;font-weight:600;color:var(--mute)}
+input{font:16px Inter,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid #f2b632;outline-offset:2px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) 92px minmax(0,1fr) 70px 36px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row.h{font-size:12px;color:var(--mute);font-weight:600;border:0}
+.row .net{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.step{display:flex;align-items:center;justify-content:space-between}
+.step button,.x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.x{border:0;background:none;color:var(--mute);font-size:18px}
+.pos{color:var(--win)}.neg{color:var(--loss)}
+.btn{font:600 15px Inter;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--felt);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.note{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px;background:light-dark(#e3f5ea,#123323)}
+.note.w{background:light-dark(#fff4d6,#3a2f0f)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line);font-size:17px}
+li b.a{font:800 20px Archivo;color:var(--loss);white-space:nowrap}
+.mute{color:var(--mute)}
+@media(max-width:420px){.row{grid-template-columns:minmax(0,1fr) 78px 62px 62px 20px;gap:5px}.row input{padding:8px 6px}.step button{width:26px;height:26px}.row .net{font-size:14px}}
+</style>
+</head>
+<body>
+<header><div><h1>Quick Settle</h1><p>Enter buy-ins and final chips. Get who-pays-who in seconds.</p></div></header>
+<main>
+<div class="card"><div class="set">
+  <div><label for="buy">Buy-in ($)</label><input id="buy" type="number" value="30" min="1" inputmode="decimal"></div>
+  <div><label for="cpb">Chips per buy-in</label><input id="cpb" type="number" value="300" min="1" inputmode="numeric"></div>
+</div></div>
+<div class="card">
+  <h2>Players</h2>
+  <div class="row h"><span>Name</span><span>Buy-ins</span><span>Final chips</span><span style="text-align:right">Result</span><span></span></div>
+  <div id="rows"></div>
+  <div class="btns"><button class="btn ghost" id="add">+ Add player</button><button class="btn ghost" id="clear">Clear chips</button></div>
+  <div id="check"></div>
+</div>
+<div class="card"><h2>Who pays who</h2><ul id="pay"></ul>
+  <div class="btns"><button class="btn" id="copy">Copy for group chat</button></div><p class="mute" id="msg" style="font-size:14px"></p></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,s=true)=>{const a=Math.abs(n);return (n<0?'−':s&&n>0?'+':'')+'$'+(a%1?a.toFixed(2):a.toFixed(0))};
+const KEY='poker-quick-v1';
+let P;
+try{P=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(P))P=['Alex','Priya','Marcus','Jen','Dev','Sam','Luis','Tara','Omar'].map(n=>({name:n,b:1,c:''}));
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+function calc(){
+  const buy=+$('buy').value||30,cpb=+$('cpb').value||1;
+  const rows=P.filter(p=>p.name.trim()).map(p=>({name:p.name.trim(),paid:p.b*buy,chips:+p.c||0,b:p.b}));
+  const pot=rows.reduce((a,r)=>a+r.paid,0),issued=rows.reduce((a,r)=>a+r.b*cpb,0),counted=rows.reduce((a,r)=>a+r.chips,0);
+  const v=counted?pot/counted:buy/cpb;
+  rows.forEach(r=>r.net=Math.round((r.chips*v-r.paid)*100)/100);
+  const drift=Math.round(rows.reduce((a,r)=>a+r.net,0)*100)/100;
+  if(drift&&rows.length){const t=rows.reduce((a,b)=>b.net>a.net?b:a);t.net=Math.round((t.net-drift)*100)/100}
+  return {rows,pot,issued,counted};
+}
+function settle(rows){
+  const cr=[],dr=[];rows.forEach(r=>{const c=Math.round(r.net*100);if(c>0)cr.push({n:r.name,c});if(c<0)dr.push({n:r.name,c:-c})});
+  cr.sort((a,b)=>b.c-a.c);dr.sort((a,b)=>b.c-a.c);const o=[];let i=0,j=0;
+  while(i<dr.length&&j<cr.length){const m=Math.min(dr[i].c,cr[j].c);o.push({f:dr[i].n,t:cr[j].n,a:m/100});dr[i].c-=m;cr[j].c-=m;if(!dr[i].c)i++;if(!cr[j].c)j++}
+  return o;
+}
+function draw(){
+  $('rows').innerHTML=P.map((p,i)=>`<div class="row" data-i="${i}"><input value="${esc(p.name)}" data-k="name" aria-label="Name"><span class="step"><button data-d="-1" aria-label="Fewer buy-ins">−</button><b>${p.b}</b><button data-d="1" aria-label="Add rebuy">+</button></span><input type="number" min="0" inputmode="numeric" value="${esc(p.c)}" data-k="c" placeholder="0" aria-label="Final chips"><span class="net"></span><button class="x" data-rm aria-label="Remove player">×</button></div>`).join('');
+  update();
+}
+function update(){
+  const c=calc(),entered=P.some(p=>p.c!=='');
+  document.querySelectorAll('#rows .row').forEach(el=>{const p=P[el.dataset.i],r=c.rows.find(x=>x.name===p.name.trim());const n=el.querySelector('.net');n.textContent=r&&entered?fmt(r.net):'';n.className='net '+(r&&r.net>0?'pos':r&&r.net<0?'neg':'')});
+  const d=c.counted-c.issued;
+  $('check').innerHTML=!entered?`<div class="note">Pot $${c.pot} · ${c.issued.toLocaleString()} chips in play.</div>`:d?`<div class="note w">Chips are ${Math.abs(d).toLocaleString()} ${d>0?'over':'under'} (${c.counted.toLocaleString()} of ${c.issued.toLocaleString()}). Recount, or the pot is split in proportion so money still balances.</div>`:`<div class="note">Chips balance — $${c.pot} pot.</div>`;
+  const s=settle(c.rows);
+  $('pay').innerHTML=!entered?'<li class="mute">Enter final chip counts.</li>':s.length?s.map(x=>`<li><span><b>${esc(x.f)}</b> → <b>${esc(x.t)}</b></span><b class="a">${fmt(x.a,false)}</b></li>`).join(''):'<li class="mute">Everyone broke even.</li>';
+  keep();
+}
+$('rows').addEventListener('input',e=>{const i=e.target.closest('.row').dataset.i,k=e.target.dataset.k;if(k){P[i][k]=e.target.value;update()}});
+$('rows').addEventListener('click',e=>{const row=e.target.closest('.row');if(!row)return;const p=P[row.dataset.i];
+  if(e.target.dataset.d){p.b=Math.max(0,p.b+ +e.target.dataset.d);row.querySelector('b').textContent=p.b;update()}
+  if(e.target.hasAttribute('data-rm')){P.splice(row.dataset.i,1);draw()}});
+$('add').onclick=()=>{P.push({name:'',b:1,c:''});draw();document.querySelector('#rows .row:last-child input').focus()};
+$('clear').onclick=()=>{P.forEach(p=>{p.c='';p.b=1});draw()};
+['buy','cpb'].forEach(id=>$(id).addEventListener('input',update));
+$('copy').onclick=()=>{const c=calc(),t=['Poker settle-up — $'+c.pot+' pot',...[...c.rows].sort((a,b)=>b.net-a.net).map(r=>r.name+': '+fmt(r.net)),'',...settle(c.rows).map(x=>x.f+' → '+x.t+': '+fmt(x.a,false))].join('\n');
+  navigator.clipboard.writeText(t).then(()=>$('msg').textContent='Copied — paste it in the group chat.',()=>$('msg').textContent='Copy was blocked here; select and copy the list above.')};
+draw();
+}
+</script>
+</body>
+</html>
